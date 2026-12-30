@@ -4,6 +4,8 @@
 
 Um "raio-X" de brincadeira que roda no navegador: aponte a câmera para a mão, para uma pessoa ou para um bicho e veja ossos de radiografias reais se mexendo junto.
 
+**[Abrir o app](https://elvisdiniz13.github.io/raio-x-de-bolso/)** no computador ou no celular
+
 > É brincadeira: o app encaixa radiografias de outras pessoas e animais sobre a sua imagem. Não há radiação nem valor médico.
 
 ## O que ele faz
