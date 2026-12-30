@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Raio-X de bolso</title>
+<meta name="description" content="Aplicativo de câmera em realidade aumentada que simula um raio-X ao vivo. A pessoa aponta a câmera, ou abre uma foto ou vídeo, e vê ossos de radiografias reais encaixados sobre mãos, corpo, rosto e animais. Visual de chapa radiográfica escura. Lembra a antiga pegadinha de raio-X dos celulares.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--fundo:#04090d;--painel:#0d1b24;--linha:#24404f;--gelo:#d9edf5;--meio:#93b1bf;--sinal:#ff6a4d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--fundo);color:var(--gelo);font:500 16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#palco{position:relative;flex:1;min-height:0;overflow:hidden}
+#tela{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none}
+#video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+button,.bot{font:600 16px/1.2 Barlow,system-ui,sans-serif;color:var(--gelo);background:var(--painel);border:1px solid var(--linha);border-radius:8px;min-height:48px;padding:10px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;text-align:center}
+button:hover:not(:disabled),.bot:hover{background:#17303e}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible,.bot:focus-within,.est label:focus-within{outline:3px solid var(--sinal);outline-offset:2px}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.arq{position:absolute;width:1px;height:1px;opacity:0}
+.forte{background:var(--gelo);color:#06141c;border-color:var(--gelo)}
+.forte:hover:not(:disabled){background:#fff}
+
+#capa{position:absolute;inset:0;padding:clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+#capa>*{pointer-events:auto;max-width:min(27rem,44vw)}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.02;font-weight:700;letter-spacing:-.015em;margin:0 0 14px}
+#capa p{margin:0 0 22px;color:#bcd3de;font-size:17px}
+#capa .acoes{display:flex;flex-wrap:wrap;gap:10px}
+#capa small{margin-top:20px;font-size:14px;color:var(--meio);line-height:1.45}
+@media(max-aspect-ratio:1/1){
+  #capa{justify-content:flex-end;padding:20px;background:linear-gradient(#04090d00 45%,#04090dd9 66%,#04090d)}
+  #capa>*{max-width:34rem}#capa p{margin-bottom:16px}#capa small{margin-top:14px}
+  #capa .acoes>*{flex:1 1 150px;padding-inline:12px;white-space:nowrap}
+}
+body:not([data-modo=demo]) #capa,body[data-modo=demo] #topo,body[data-modo=demo] #painel{display:none}
+
+#topo{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#topo>*{pointer-events:auto}
+#achados{background:#04090dcc;border-radius:8px;padding:9px 14px;font-weight:600}
+#sair{margin-left:auto;background:#04090dcc;padding:10px;width:48px}
+#carga,#aviso{position:absolute;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 32px));background:var(--painel);border-radius:10px;padding:14px 16px;bottom:16px}
+#carga i{display:block;height:6px;background:#24404f;border-radius:3px;margin-top:10px;overflow:hidden}
+#barra{display:block;height:100%;width:0;background:var(--gelo)}
+#aviso{bottom:auto;top:16px;z-index:3}#aviso.erro{background:#5a1c10;color:#ffe9e3}
+
+#painel{background:var(--painel);padding:12px 16px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px 20px;align-items:center}
+.est{display:flex;gap:4px;border:0;margin:0;padding:0}
+.est label{position:relative;flex:1;text-align:center;font-size:14px;font-weight:600;min-height:44px;padding:4px 6px;border-radius:7px;cursor:pointer;color:var(--meio);display:grid;gap:4px;align-content:center}
+.est label::before{content:"";height:8px;border-radius:4px;background:var(--g)}
+.est label:has(:checked){background:#1d3b4b;color:#fff}
+.est input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.pot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;font-weight:600;color:var(--meio)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gelo);cursor:pointer}
+.meio{display:flex;align-items:center;gap:10px}
+.ico{width:48px;padding:0}
+.ico[aria-pressed=true]{background:var(--gelo);color:#06141c}
+#foto{width:68px;height:68px;padding:0;border-radius:50%;background:var(--sinal);border:4px solid var(--painel);box-shadow:0 0 0 3px var(--gelo)}
+#foto:hover:not(:disabled){background:#ff8067}
+@media(max-width:820px){#painel{grid-template-columns:minmax(0,1fr)}.meio{justify-content:space-between;order:3}#painel{gap:6px}}
+@media(max-height:520px){#foto{width:52px;height:52px}#painel{padding-block:8px}h1{font-size:32px}}
+
+small .lig{display:inline;min-height:0;padding:4px 0;border:0;background:none;color:var(--gelo);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#creditos{position:fixed;inset:0;background:#04090df2;overflow:auto;padding:24px 16px;z-index:6;display:grid;place-items:center}
+#creditos section{max-width:38rem}#creditos h2{margin:0 0 10px;font-size:28px;line-height:1.1}#creditos p{color:#bcd3de}#creditos ul{padding-left:20px}#creditos li{margin:6px 0}#creditos a{color:var(--gelo)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.vai{animation:fl .35s ease-out}
+@keyframes fl{from{opacity:.9}}
+#chapa{position:fixed;inset:0;background:#04090df2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;z-index:5}
+#chapa img{max-width:100%;min-height:0;flex:0 1 auto;max-height:calc(100% - 110px);object-fit:contain;border-radius:4px}
+#chapa div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#chapa p{margin:0;font-size:15px;color:var(--meio);text-align:center}
+@media(prefers-reduced-motion:reduce){#flash.vai{animation:none}}
+</style>
+</head>
+<body data-modo="demo">
+<main id="palco">
+  <canvas id="tela" aria-label="Imagem em estilo raio-X"></canvas>
+  <video id="video" playsinline muted></video>
+
+  <section id="capa">
+    <h1>Raio-X de bolso</h1>
+    <p>Aponte a câmera para a sua mão, para alguém ou para o seu bicho e veja os ossos se mexendo junto.</p>
+    <div class="acoes">
+      <button id="ligar" class="forte"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Ligar a câmera</button>
+      <label class="bot"><input class="arq" id="arquivo" type="file" accept="image/*,video/*"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg>Foto ou vídeo</label>
+    </div>
+    <small>É brincadeira: o app encaixa radiografias reais de outras pessoas sobre a sua imagem, sem radiação nem valor médico. O que a câmera vê não sai do aparelho. <button id="vercred" class="lig">Créditos das chapas</button></small>
+  </section>
+
+  <div id="topo">
+    <div id="achados" role="status" hidden></div>
+    <button id="sair" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="aviso" role="alert" hidden></div>
+  <div id="carga" role="status" hidden><span id="cargatxt">Baixando o detector de ossos</span><i><b id="barra"></b></i></div>
+  <div id="flash"></div>
+</main>
+
+<section id="painel" aria-label="Controles">
+  <fieldset class="est" aria-label="Tipo de filme">
+    <label style="--g:linear-gradient(90deg,#0a161e,#7c9cab,#fff)"><input type="radio" name="estilo" value="0" id="e0" checked>Filme</label>
+    <label style="--g:linear-gradient(90deg,#eee,#777,#0b0d0f)"><input type="radio" name="estilo" value="1" id="e1">Negativo</label>
+    <label style="--g:linear-gradient(90deg,#000529,#0d52d9,#e6faff)"><input type="radio" name="estilo" value="2" id="e2">Azul</label>
+    <label style="--g:linear-gradient(90deg,#f7f7f0,#faad40,#599e3d,#0f2980)"><input type="radio" name="estilo" value="3" id="e3">Aeroporto</label>
+  </fieldset>
+  <div class="meio">
+    <button id="virar" class="ico" aria-label="Trocar de câmera" title="Trocar de câmera"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0114-4l2 2M20 4v5h-5M20 13a8 8 0 01-14 4l-2-2M4 20v-5h5"/></svg></button>
+    <button id="lente" class="ico" aria-pressed="false" aria-label="Placa móvel: raio-X só dentro da moldura" title="Placa móvel"><svg viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="14" rx="1.5"/><path d="M3 12h2M19 12h2M10 9h4M10 12h4M10 15h4"/></svg></button>
+    <button id="foto" aria-label="Tirar uma chapa" title="Tirar uma chapa"></button>
+    <label class="bot ico" title="Foto ou vídeo"><input class="arq" id="arquivo2" type="file" accept="image/*,video/*" aria-label="Abrir foto ou vídeo"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg></label>
+  </div>
+  <label class="pot" for="potencia">Pele<input id="potencia" type="range" min="0" max="100" aria-label="Potência: da pele até só os ossos">Ossos</label>
+</section>
+
+<div id="chapa" role="dialog" aria-label="Chapa revelada" hidden>
+  <img id="chapaimg" alt="Chapa de raio-X revelada">
+  <p id="dica">Se o botão não salvar, toque e segure a imagem (ou clique com o botão direito).</p>
+  <div><button id="salvar" class="forte">Salvar chapa</button><button id="fechar">Continuar</button></div>
+</div>
+<div id="creditos" role="dialog" aria-label="Créditos das chapas" hidden>
+  <section>
+    <h2>Créditos das chapas</h2>
+    <p>Radiografias do Wikimedia Commons, recortadas, emendadas e com o contraste alterado. As peças vindas de imagens CC BY-SA seguem sob a mesma licença.</p>
+    <ul>
+    <li><a href="https://commons.wikimedia.org/wiki/File:X-ray_of_normal_hand_by_dorsoplantar_projection.jpg">Mão, braço, perna e pé</a> (série de radiografias normais): Mikael Häggström, CC0</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Normal_posteroanterior_(PA)_chest_radiograph_(X-ray).jpg">Tórax</a>: Mikael Häggström, CC0</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:X-ray_of_the_pelvis_of_an_18_year_old_male_-_case_1_-_anteroposterior.jpg">Pelve</a>: UC San Diego Health, Radiologia, domínio público</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Paranasal_sinuses_radiograph_occipitofrontal.jpg">Crânio de frente</a>: Ptrump16, CC BY-SA 4.0</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Chevallet_fracture_-_x-ray_lateral_view_of_skull_and_neck.jpg">Crânio de perfil</a>: Sbks medicos, CC0</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Radiografia-lateral-gato.jpg">Coluna, costelas e pata dianteira de gato</a>: AurelioAHeckert, domínio público</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Radiografia-ventro-dorsal-gato.jpg">Tórax de gato visto de frente</a>: AurelioAHeckert, domínio público</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Cat_Spine_Xray_Img_1.jpg">Quadril, pata traseira e cauda de gato</a>: Ferndale Veterinary Clinic, domínio público</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Head%C2%B4s_cat_radiography.jpg">Crânio de gato</a>: Santamarcanda, CC BY-SA 4.0</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Dogs_paw_y-ray_ap.jpg">Pata de cachorro</a>: Bahnsen, CC BY 4.0</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Toter-vogel_hg.jpg">Ave</a>: Hannes Grobe, CC BY-SA 4.0</li>
+    </ul>
+    <p>Detecção de mãos, corpo, rosto e animais: MediaPipe, do Google (Apache 2.0).</p>
+    <button id="fechacred" class="forte">Fechar</button>
+  </section>
+</div>
+<script src="ossos.js"></script>
+<script src="chapas-meta.js"></script>
+<script src="esqueleto.js"></script>
+<script src="filme.js"></script>
+<script src="visao.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
